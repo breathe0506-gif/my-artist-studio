@@ -79,6 +79,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </section>
 
 <section id="backup" class="view hidden">
+<div class="panel"><h2>PC·휴대폰 동기화</h2>
+<p class="hint">같은 이메일 계정으로 로그인하면 여러 기기에서 기록을 공유할 수 있어. 로그인 정보는 이 앱에서만 입력하고 채팅으로 보내지 마.</p>
+<div class="field"><label>이메일</label><input id="cloud-email" type="email" autocomplete="email" placeholder="이메일 주소"></div>
+<div class="field"><label>비밀번호</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="8자 이상 권장"></div>
+<div class="actions"><button class="primary" id="cloud-signup">회원가입</button><button id="cloud-login">로그인</button><button class="subtle" id="cloud-logout">로그아웃</button></div>
+<p id="cloud-status" class="hint" aria-live="polite">로그인하지 않았어. 현재 기록은 이 기기에 저장돼.</p>
+<div class="actions"><button id="cloud-sync" class="primary">기록 동기화</button></div>
+<p class="hint">처음 로그인하면 이 기기와 클라우드의 기록을 합쳐 저장해. 다른 기기에서도 같은 계정으로 로그인한 뒤 ‘기록 동기화’를 눌러줘.</p></div>
 <div class="panel"><h2>데이터 백업</h2><p>현재 기록은 이 브라우저의 기기에 저장돼. 브라우저 데이터 삭제나 기기 변경에 대비해 JSON 백업을 보관해 줘.</p>
 <div class="actions"><button class="primary" id="export">백업 파일 내보내기</button><label class="tab" for="import-file">백업 가져오기</label><input id="import-file" type="file" accept="application/json" class="hidden"></div>
 <p class="hint">현재 버전은 클라우드 동기화를 지원하지 않아. PC와 휴대폰에서 같은 데이터를 보려면 다음 단계에서 계정과 클라우드 DB를 연결해야 해.</p></div>
@@ -88,5 +96,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </section>
 <footer>나만의 시선과 판단을 축적하는 작업실</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 </body></html>

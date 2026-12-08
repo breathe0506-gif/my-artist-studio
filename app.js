@@ -1,8 +1,21 @@
 const KEY='myArtistStudio.v2';
 const blank={taste:[],identity:{},projects:[],sns:{},metrics:[],journal:[]};
 let db=load();
+const SUPABASE_URL='https://vzlmpmgqiauanmumggjc.supabase.co';
+const SUPABASE_KEY='sb_publishable_xFKV6smFp2y0DcZcsQihcA_kt2ngL_G';
+const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+let cloudUser=null;
+let cloudBusy=false;
+let cloudTimer=null;
 function load(){try{return {...structuredClone(blank),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return structuredClone(blank)}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render();scheduleCloudSave()}
+function setCloudStatus(message){const el=document.getElementById('cloud-status');if(el)el.textContent=message}
+function scheduleCloudSave(){if(!cloudUser||!cloudClient)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>saveCloud(false),900)}
+function mergeRecords(a=[],b=[]){const seen=new Set(),out=[];for(const item of [...a,...b]){const key=JSON.stringify(item);if(!seen.has(key)){seen.add(key);out.push(item)}}return out}
+function mergeData(local,remote){const merged={...structuredClone(blank),...remote,...local};for(const k of ['taste','metrics','journal'])merged[k]=mergeRecords(local[k]||[],remote[k]||[]);const localSns=local.sns||{},remoteSns=remote.sns||{};merged.sns={...remoteSns,...Object.fromEntries(Object.entries(localSns).filter(([_,v])=>v!==''&&v!=null))};return merged}
+async function saveCloud(showMessage=true){if(!cloudClient||!cloudUser||cloudBusy)return;cloudBusy=true;try{const {error}=await cloudClient.from('studio_data').upsert({user_id:cloudUser.id,payload:db,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;if(showMessage)setCloudStatus('동기화 완료! 이 계정의 클라우드에 기록을 저장했어.')}catch(e){setCloudStatus('클라우드 저장 실패: '+(e.message||'연결 상태를 확인해 줘.'))}finally{cloudBusy=false}}
+async function syncCloud(){if(!cloudUser){setCloudStatus('먼저 이메일로 로그인해 줘.');return}if(cloudBusy){setCloudStatus('동기화 중이야. 잠시만 기다려 줘.');return}cloudBusy=true;setCloudStatus('클라우드 기록을 확인하는 중…');try{const {data,error}=await cloudClient.from('studio_data').select('payload').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;const remote=data?.payload;if(remote&&typeof remote==='object'){db=mergeData(db,remote);localStorage.setItem(KEY,JSON.stringify(db));render();}await cloudClient.from('studio_data').upsert({user_id:cloudUser.id,payload:db,updated_at:new Date().toISOString()},{onConflict:'user_id'}).throwOnError();setCloudStatus('동기화 완료! 현재 기기와 클라우드의 기록을 합쳐 저장했어.')}catch(e){setCloudStatus('동기화 실패: '+(e.message||'잠시 후 다시 시도해 줘.'))}finally{cloudBusy=false}}
+async function refreshCloudSession(){if(!cloudClient){setCloudStatus('연결 라이브러리를 불러오지 못했어. 인터넷 연결을 확인해 줘.');return}const {data}=await cloudClient.auth.getSession();cloudUser=data.session?.user||null;if(cloudUser){setCloudStatus('로그인됨: '+cloudUser.email+' · 동기화 버튼을 눌러줘.')}else{setCloudStatus('로그인하지 않았어. 현재 기록은 이 기기에 저장돼.')}}
 function val(id){return document.getElementById(id).value.trim()}
 function set(id,v=''){document.getElementById(id).value=v||''}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -28,5 +41,12 @@ document.getElementById('copy-all').onclick=copyFeedback;
 document.getElementById('open-chat').onclick=async()=>{await copyFeedback();window.open('https://chatgpt.com/','_blank','noopener')};
 document.getElementById('clear-all').onclick=()=>{if(confirm('이 기기에 저장된 모든 기록을 삭제할까? 먼저 백업하는 걸 권장해.')){db=structuredClone(blank);persist()}};
 ['s-audience','s-promise','s-plan'].forEach((id,i)=>set(id,db.sns[['audience','promise','plan'][i]]));
+const emailInput=document.getElementById('cloud-email');
+const passwordInput=document.getElementById('cloud-password');
+document.getElementById('cloud-signup').onclick=async()=>{if(!cloudClient)return setCloudStatus('Supabase 연결을 불러오지 못했어.');const email=emailInput.value.trim(),password=passwordInput.value;if(!email||!password)return setCloudStatus('이메일과 비밀번호를 입력해 줘.');if(password.length<6)return setCloudStatus('비밀번호는 6자 이상 입력해 줘.');setCloudStatus('회원가입 처리 중…');const {data,error}=await cloudClient.auth.signUp({email,password});if(error)return setCloudStatus('회원가입 실패: '+error.message);cloudUser=data.user;if(data.session){setCloudStatus('회원가입 및 로그인 완료! 기록 동기화를 눌러줘.')}else{setCloudStatus('가입 요청 완료! 이메일 인증 링크를 확인한 뒤 로그인해 줘.')}};
+document.getElementById('cloud-login').onclick=async()=>{if(!cloudClient)return setCloudStatus('Supabase 연결을 불러오지 못했어.');const email=emailInput.value.trim(),password=passwordInput.value;if(!email||!password)return setCloudStatus('이메일과 비밀번호를 입력해 줘.');setCloudStatus('로그인 중…');const {data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error)return setCloudStatus('로그인 실패: '+error.message);cloudUser=data.user;setCloudStatus('로그인 성공! 기존 기록을 확인하고 있어…');await syncCloud()};
+document.getElementById('cloud-logout').onclick=async()=>{if(!cloudClient)return;const {error}=await cloudClient.auth.signOut();if(error)return setCloudStatus('로그아웃 실패: '+error.message);cloudUser=null;setCloudStatus('로그아웃했어. 이 기기의 로컬 기록은 그대로 남아 있어.')};
+document.getElementById('cloud-sync').onclick=syncCloud;
+if(cloudClient){cloudClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(cloudUser)setCloudStatus('로그인됨: '+cloudUser.email+' · 동기화할 준비가 됐어.')});refreshCloudSession()}
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
