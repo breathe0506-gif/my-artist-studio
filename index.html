@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#24232b">
+<meta name="description" content="취향 분석부터 작가 브랜딩까지, 나만의 일러스트 스튜디오">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>My Artist Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#17171d;--panel:#22222b;--panel2:#2b2b36;--line:#41414d;--ink:#f2f0f7;--muted:#aaa7b5;--accent:#c7a8ff;--accent2:#f2c6a7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Noto Sans KR",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#1c1b23ee;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px max(18px,calc((100vw - 1050px)/2))}
+h1{font-size:20px;margin:0}header p{margin:2px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1050px;margin:auto;padding:20px 16px 60px}.tabs{display:flex;gap:8px;overflow:auto;padding:3px 0 14px}
+button,.tab{border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px 13px;border-radius:11px;font:inherit;cursor:pointer;white-space:nowrap}
+button.primary,.tab.active{background:var(--accent);border-color:var(--accent);color:#211a2d;font-weight:700}
+button.subtle{background:transparent}button.danger{border-color:#885b66;color:#ffb7c4}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:0 0 14px}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;color:var(--muted);font-size:13px;margin:0 0 5px}
+input,textarea,select{width:100%;background:#17171e;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:88px;resize:vertical}.field{margin-bottom:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.item{border:1px solid var(--line);background:#1b1b23;border-radius:12px;padding:12px;margin-top:10px}
+.item strong{display:block}.muted,.hint{color:var(--muted);font-size:12px}
+.item p{margin:5px 0;white-space:pre-wrap}
+.hidden{display:none!important}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{padding:5px 9px;background:var(--panel2);border-radius:20px;font-size:12px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:14px 12px 45px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header><h1>✦ My Artist Studio</h1><p>취향을 발견하고, 작가로서의 방향을 쌓아가는 개인 작업실</p></header>
+<main>
+<div class="tabs" role="tablist">
+<button class="tab active" data-tab="taste">취향 연구</button>
+<button class="tab" data-tab="identity">작가 정체성</button>
+<button class="tab" data-tab="ideas">작품 기획</button>
+<button class="tab" data-tab="sns">SNS 브랜딩</button>
+<button class="tab" data-tab="journal">성장 기록</button>
+<button class="tab" data-tab="backup">백업·설정</button>
+</div>
+
+<section id="taste" class="view">
+<div class="panel"><h2>좋아하는 그림 수집</h2><p class="hint">마음에 드는 그림을 모으는 데서 끝내지 말고, 무엇이 좋았는지와 내 작업에 어떻게 적용할지 기록해 봐.</p>
+<div class="grid">
+<div class="field"><label>작품 제목</label><input id="t-title" placeholder="작품 또는 이미지 이름"></div>
+<div class="field"><label>작가</label><input id="t-artist" placeholder="작가명"></div>
+<div class="field"><label>이미지·출처 URL</label><input id="t-url" placeholder="https://..."></div>
+<div class="field"><label>핵심 매력</label><select id="t-category"><option>구도·연출</option><option>색·분위기</option><option>캐릭터 매력</option><option>묘사·터치</option><option>발상·서사</option><option>기타</option></select></div>
+</div>
+<div class="field"><label>무엇이 마음에 들었나?</label><textarea id="t-appeal" placeholder="첫눈에 끌린 부분, 구체적인 요소"></textarea></div>
+<div class="field"><label>왜 매력적으로 느껴졌나?</label><textarea id="t-analysis" placeholder="시선 흐름, 명암 대비, 색 배치, 표정 등"></textarea></div>
+<div class="field"><label>내 그림에 적용한다면?</label><textarea id="t-apply" placeholder="그대로 베끼지 않고 원리를 어떻게 가져올까?"></textarea></div>
+<button class="primary" id="save-taste">기록 저장</button></div>
+<div class="panel"><h2>수집한 그림 <span id="taste-count" class="pill">0개</span></h2><div id="taste-list"></div></div>
+</section>
+
+<section id="identity" class="view hidden">
+<div class="panel"><h2>나의 작가 정체성</h2>
+<div class="field"><label>내가 만들고 싶은 감정·인상</label><textarea id="i-feeling" placeholder="예: 보는 사람이 소장하고 싶어지는 그림"></textarea></div>
+<div class="field"><label>내 그림에서 반복하고 싶은 특징</label><textarea id="i-traits" placeholder="구도, 연출, 색, 캐릭터 표현, 유머 등"></textarea></div>
+<div class="field"><label>내가 피하고 싶은 방향</label><textarea id="i-avoid" placeholder="흔한 표현, 과한 설명, 모방처럼 보이는 요소 등"></textarea></div>
+<div class="field"><label>한 문장 작가 소개</label><textarea id="i-statement" placeholder="나는 ______한 그림을 만드는 일러스트레이터다."></textarea></div>
+<button class="primary" id="save-identity">정체성 저장</button></div>
+</section>
+
+<section id="ideas" class="view hidden">
+<div class="panel"><h2>작품 아이디어 기획</h2>
+<div class="grid"><div class="field"><label>가제</label><input id="p-title" placeholder="작품 제목"></div><div class="field"><label>주인공·소재</label><input id="p-subject" placeholder="캐릭터 / 소재"></div></div>
+<div class="field"><label>한눈에 전달할 상황</label><textarea id="p-scene" placeholder="무슨 일이 벌어지고 있는가?"></textarea></div>
+<div class="field"><label>첫인상 포인트</label><textarea id="p-hook" placeholder="썸네일 크기에서도 눈에 띄는 요소"></textarea></div>
+<div class="field"><label>구도·연출 계획</label><textarea id="p-direction" placeholder="시점, 포즈, 실루엣, 시선 흐름"></textarea></div>
+<div class="field"><label>작업 메모</label><textarea id="p-notes" placeholder="추가 조사, 필요한 자료, 주의점"></textarea></div>
+<button class="primary" id="save-project">기획 저장</button></div>
+<div class="panel"><h2>저장한 기획</h2><div id="project-list"></div></div>
+</section>
+
+<section id="sns" class="view hidden">
+<div class="panel"><h2>SNS 브랜딩 방향</h2>
+<div class="field"><label>주요 관객</label><textarea id="s-audience" placeholder="어떤 사람이 내 그림을 좋아할까?"></textarea></div>
+<div class="field"><label>관객에게 주고 싶은 약속</label><textarea id="s-promise" placeholder="팔로우하면 어떤 그림과 경험을 기대할 수 있을까?"></textarea></div>
+<div class="field"><label>게시 전략·실험</label><textarea id="s-plan" placeholder="연재 주제, 게시 형식, 업로드 리듬 등"></textarea></div>
+<button class="primary" id="save-sns">브랜딩 저장</button></div>
+<div class="panel"><h2>게시물 실험 기록</h2>
+<div class="grid"><div class="field"><label>게시물 제목</label><input id="m-title"></div><div class="field"><label>게시 날짜</label><input id="m-date" type="date"></div><div class="field"><label>노출 수</label><input id="m-impressions" type="number" min="0"></div><div class="field"><label>반응 수</label><input id="m-engagement" type="number" min="0"></div></div>
+<div class="field"><label>배운 점</label><textarea id="m-learning" placeholder="숫자만 보지 말고 무엇이 반응을 만들었는지 기록"></textarea></div>
+<button class="primary" id="save-metric">실험 기록 추가</button><div id="metric-list"></div></div>
+</section>
+
+<section id="journal" class="view hidden">
+<div class="panel"><h2>성장 기록</h2>
+<div class="field"><label>오늘 시도한 것</label><textarea id="j-action"></textarea></div>
+<div class="field"><label>관찰한 결과</label><textarea id="j-result"></textarea></div>
+<div class="field"><label>다음에 바꿔볼 한 가지</label><textarea id="j-next"></textarea></div>
+<button class="primary" id="save-journal">기록 추가</button><div id="journal-list"></div></div>
+</section>
+
+<section id="backup" class="view hidden">
+<div class="panel"><h2>데이터 백업</h2><p>현재 기록은 이 브라우저의 기기에 저장돼. 브라우저 데이터 삭제나 기기 변경에 대비해 JSON 백업을 보관해 줘.</p>
+<div class="actions"><button class="primary" id="export">백업 파일 내보내기</button><label class="tab" for="import-file">백업 가져오기</label><input id="import-file" type="file" accept="application/json" class="hidden"></div>
+<p class="hint">현재 버전은 클라우드 동기화를 지원하지 않아. PC와 휴대폰에서 같은 데이터를 보려면 다음 단계에서 계정과 클라우드 DB를 연결해야 해.</p></div>
+<div class="panel"><h2>AI 피드백 보내기</h2><p>작성한 기록을 피드백 요청문으로 복사해 ChatGPT에 붙여넣을 수 있어.</p>
+<div class="actions"><button class="primary" id="copy-all">전체 기록 피드백 요청문 복사</button><button id="open-chat">복사하고 ChatGPT 열기</button></div><p id="copy-status" class="hint"></p></div>
+<div class="panel"><h2>앱 정보</h2><p class="hint">My Artist Studio · 개인 기록용 PWA · 데이터는 현재 기기 브라우저에 저장</p><button class="danger" id="clear-all">모든 데이터 초기화</button></div>
+</section>
+<footer>나만의 시선과 판단을 축적하는 작업실</footer>
+</main>
+<script src="app.js"></script>
+</body></html>
