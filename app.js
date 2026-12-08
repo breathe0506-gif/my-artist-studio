@@ -15,7 +15,7 @@ function mergeRecords(a=[],b=[]){const seen=new Set(),out=[];for(const item of [
 function mergeData(local,remote){const merged={...structuredClone(blank),...remote,...local};for(const k of ['taste','metrics','journal'])merged[k]=mergeRecords(local[k]||[],remote[k]||[]);const localSns=local.sns||{},remoteSns=remote.sns||{};merged.sns={...remoteSns,...Object.fromEntries(Object.entries(localSns).filter(([_,v])=>v!==''&&v!=null))};return merged}
 async function saveCloud(showMessage=true){if(!cloudClient||!cloudUser||cloudBusy)return;cloudBusy=true;try{const {error}=await cloudClient.from('studio_data').upsert({user_id:cloudUser.id,payload:db,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;if(showMessage)setCloudStatus('동기화 완료! 이 계정의 클라우드에 기록을 저장했어.')}catch(e){setCloudStatus('클라우드 저장 실패: '+(e.message||'연결 상태를 확인해 줘.'))}finally{cloudBusy=false}}
 async function syncCloud(){if(!cloudUser){setCloudStatus('먼저 이메일로 로그인해 줘.');return}if(cloudBusy){setCloudStatus('동기화 중이야. 잠시만 기다려 줘.');return}cloudBusy=true;setCloudStatus('클라우드 기록을 확인하는 중…');try{const {data,error}=await cloudClient.from('studio_data').select('payload').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;const remote=data?.payload;if(remote&&typeof remote==='object'){db=mergeData(db,remote);localStorage.setItem(KEY,JSON.stringify(db));render();}await cloudClient.from('studio_data').upsert({user_id:cloudUser.id,payload:db,updated_at:new Date().toISOString()},{onConflict:'user_id'}).throwOnError();setCloudStatus('동기화 완료! 현재 기기와 클라우드의 기록을 합쳐 저장했어.')}catch(e){setCloudStatus('동기화 실패: '+(e.message||'잠시 후 다시 시도해 줘.'))}finally{cloudBusy=false}}
-async function refreshCloudSession(){if(!cloudClient){setCloudStatus('연결 라이브러리를 불러오지 못했어. 인터넷 연결을 확인해 줘.');return}const {data}=await cloudClient.auth.getSession();cloudUser=data.session?.user||null;if(cloudUser){setCloudStatus('로그인됨: '+cloudUser.email+' · 동기화 버튼을 눌러줘.')}else{setCloudStatus('로그인하지 않았어. 현재 기록은 이 기기에 저장돼.')}}
+async function refreshCloudSession(){if(!cloudClient){setCloudStatus('연결 라이브러리를 불러오지 못했어. 인터넷 연결을 확인해 줘.');return}const {data}=await cloudClient.auth.getSession();cloudUser=data.session?.user||null;if(cloudUser){setCloudStatus('로그인됨: '+cloudUser.email+' · 동기화 버튼을 눌러줘.');refreshVault()}else{setCloudStatus('로그인하지 않았어. 현재 기록은 이 기기에 저장돼.')}}
 function val(id){return document.getElementById(id).value.trim()}
 function set(id,v=''){document.getElementById(id).value=v||''}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -44,9 +44,48 @@ document.getElementById('clear-all').onclick=()=>{if(confirm('이 기기에 저�
 const emailInput=document.getElementById('cloud-email');
 const passwordInput=document.getElementById('cloud-password');
 document.getElementById('cloud-signup').onclick=async()=>{if(!cloudClient)return setCloudStatus('Supabase 연결을 불러오지 못했어.');const email=emailInput.value.trim(),password=passwordInput.value;if(!email||!password)return setCloudStatus('이메일과 비밀번호를 입력해 줘.');if(password.length<6)return setCloudStatus('비밀번호는 6자 이상 입력해 줘.');setCloudStatus('회원가입 처리 중…');const {data,error}=await cloudClient.auth.signUp({email,password});if(error)return setCloudStatus('회원가입 실패: '+error.message);cloudUser=data.user;if(data.session){setCloudStatus('회원가입 및 로그인 완료! 기록 동기화를 눌러줘.')}else{setCloudStatus('가입 요청 완료! 이메일 인증 링크를 확인한 뒤 로그인해 줘.')}};
-document.getElementById('cloud-login').onclick=async()=>{if(!cloudClient)return setCloudStatus('Supabase 연결을 불러오지 못했어.');const email=emailInput.value.trim(),password=passwordInput.value;if(!email||!password)return setCloudStatus('이메일과 비밀번호를 입력해 줘.');setCloudStatus('로그인 중…');const {data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error)return setCloudStatus('로그인 실패: '+error.message);cloudUser=data.user;setCloudStatus('로그인 성공! 기존 기록을 확인하고 있어…');await syncCloud()};
+document.getElementById('cloud-login').onclick=async()=>{if(!cloudClient)return setCloudStatus('Supabase 연결을 불러오지 못했어.');const email=emailInput.value.trim(),password=passwordInput.value;if(!email||!password)return setCloudStatus('이메일과 비밀번호를 입력해 줘.');setCloudStatus('로그인 중…');const {data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error)return setCloudStatus('로그인 실패: '+error.message);cloudUser=data.user;setCloudStatus('로그인 성공! 기존 기록을 확인하고 있어…');await syncCloud();await refreshVault()};
 document.getElementById('cloud-logout').onclick=async()=>{if(!cloudClient)return;const {error}=await cloudClient.auth.signOut();if(error)return setCloudStatus('로그아웃 실패: '+error.message);cloudUser=null;setCloudStatus('로그아웃했어. 이 기기의 로컬 기록은 그대로 남아 있어.')};
 document.getElementById('cloud-sync').onclick=syncCloud;
-if(cloudClient){cloudClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(cloudUser)setCloudStatus('로그인됨: '+cloudUser.email+' · 동기화할 준비가 됐어.')});refreshCloudSession()}
+if(cloudClient){cloudClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(cloudUser){setCloudStatus('로그인됨: '+cloudUser.email+' · 동기화할 준비가 됐어.');refreshVault()}else{vaultItems=[];const list=document.getElementById('vault-list');if(list)list.innerHTML='';setVaultStatus('이미지 보관함을 사용하려면 이메일로 로그인해 줘.')}});refreshCloudSession()}
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+
+// Private image vault: files are stored under the authenticated user's ID.
+const VAULT_BUCKET='artist-private';
+let vaultItems=[];
+function setVaultStatus(message){const el=document.getElementById('vault-status');if(el)el.textContent=message}
+async function refreshVault(){
+ const list=document.getElementById('vault-list');
+ if(!cloudClient||!cloudUser){setVaultStatus('먼저 이메일로 로그인해 줘.');if(list)list.innerHTML='';return}
+ setVaultStatus('비공개 이미지 목록을 불러오는 중…');
+ try{
+  const {data,error}=await cloudClient.storage.from(VAULT_BUCKET).list(cloudUser.id,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  if(error)throw error;
+  const files=(data||[]).filter(x=>x.name&&!x.name.startsWith('.'));
+  vaultItems=[];
+  for(const file of files){
+   const path=cloudUser.id+'/'+file.name;
+   const signed=await cloudClient.storage.from(VAULT_BUCKET).createSignedUrl(path,1800);
+   if(!signed.error&&signed.data?.signedUrl)vaultItems.push({name:file.name,path,url:signed.data.signedUrl});
+  }
+  if(!vaultItems.length){list.innerHTML='<p class="hint">아직 저장된 이미지가 없어.</p>';setVaultStatus('비공개 이미지 보관함이 준비됐어.');return}
+  list.innerHTML=vaultItems.map((item,i)=>`<article class="item"><strong>${esc(item.name)}</strong><div class="actions"><button class="subtle" onclick="copyVaultUrl(${i})">30분 링크 복사</button><button class="danger" onclick="deleteVaultImage(${i})">삭제</button></div><img src="${esc(item.url)}" alt="저장된 이미지" loading="lazy" style="display:block;max-width:100%;max-height:320px;object-fit:contain;margin-top:10px;border-radius:10px"></article>`).join('');
+  setVaultStatus(`이미지 ${vaultItems.length}개를 불러왔어. 표시된 임시 링크는 30분 후 만료돼.`);
+ }catch(e){setVaultStatus('이미지 목록을 불러오지 못했어: '+(e.message||'권한 또는 연결을 확인해 줘.'))}
+}
+window.copyVaultUrl=async i=>{const item=vaultItems[i];if(!item)return;try{await navigator.clipboard.writeText(item.url);setVaultStatus('30분짜리 임시 링크를 복사했어. 이 링크는 유효시간 동안 다른 사람도 열 수 있어.')}catch{setVaultStatus('복사에 실패했어. 목록을 새로고침한 뒤 다시 시도해 줘.')}};
+window.deleteVaultImage=async i=>{const item=vaultItems[i];if(!item||!cloudUser)return;if(!confirm('이 이미지를 비공개 저장소에서 삭제할까?'))return;setVaultStatus('이미지를 삭제하는 중…');try{const {error}=await cloudClient.storage.from(VAULT_BUCKET).remove([item.path]);if(error)throw error;await refreshVault()}catch(e){setVaultStatus('삭제 실패: '+(e.message||'잠시 후 다시 시도해 줘.'))}};
+document.getElementById('vault-upload').onclick=async()=>{
+ const input=document.getElementById('vault-file');const file=input.files?.[0];
+ if(!cloudClient||!cloudUser){setVaultStatus('먼저 이메일로 로그인해 줘.');return}
+ if(!file){setVaultStatus('먼저 업로드할 이미지를 선택해 줘.');return}
+ if(!file.type.startsWith('image/')){setVaultStatus('이미지 파일만 업로드할 수 있어.');return}
+ if(file.size>10*1024*1024){setVaultStatus('파일 크기는 10MB 이하로 선택해 줘.');return}
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'image';
+ const path=cloudUser.id+'/'+crypto.randomUUID()+'-'+safeName;
+ setVaultStatus('이미지를 비공개 저장소에 업로드하는 중…');
+ try{const {error}=await cloudClient.storage.from(VAULT_BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;input.value='';await refreshVault();setVaultStatus('업로드 완료! 목록에서 30분 링크를 복사할 수 있어.')}catch(e){setVaultStatus('업로드 실패: '+(e.message||'저장소 권한과 로그인 상태를 확인해 줘.'))}
+};
+document.getElementById('vault-refresh').onclick=refreshVault;
