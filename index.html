@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#24232b">
 <meta name="description" content="취향 분석부터 작가 브랜딩까지, 나만의 일러스트 스튜디오">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>My Artist Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#17171d;--panel:#22222b;--panel2:#2b2b36;--line:#41414d;--ink:#f2f0f7;--muted:#aaa7b5;--accent:#c7a8ff;--accent2:#f2c6a7}
@@ -34,12 +34,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style>
 </head>
 <body>
-<header><h1>✦ My Artist Studio</h1><p>취향을 발견하고, 작가로서의 방향을 쌓아가는 개인 작업실</p></header>
+<header><h1>✦ My Artist Studio</h1><p>취향을 발견하고, 나만의 작업 방향을 쌓아가는 개인 작업실</p></header>
 <main>
 <div class="tabs" role="tablist">
 <button class="tab active" data-tab="taste">취향 연구</button>
-<button class="tab" data-tab="identity">작가 정체성</button>
-<button class="tab" data-tab="ideas">작품 기획</button>
 <button class="tab" data-tab="sns">SNS 브랜딩</button>
 <button class="tab" data-tab="journal">성장 기록</button>
 <button class="tab" data-tab="backup">백업·설정</button>
@@ -58,26 +56,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <div class="field"><label>내 그림에 적용한다면?</label><textarea id="t-apply" placeholder="그대로 베끼지 않고 원리를 어떻게 가져올까?"></textarea></div>
 <button class="primary" id="save-taste">기록 저장</button></div>
 <div class="panel"><h2>수집한 그림 <span id="taste-count" class="pill">0개</span></h2><div id="taste-list"></div></div>
-</section>
-
-<section id="identity" class="view hidden">
-<div class="panel"><h2>나의 작가 정체성</h2>
-<div class="field"><label>내가 만들고 싶은 감정·인상</label><textarea id="i-feeling" placeholder="예: 보는 사람이 소장하고 싶어지는 그림"></textarea></div>
-<div class="field"><label>내 그림에서 반복하고 싶은 특징</label><textarea id="i-traits" placeholder="구도, 연출, 색, 캐릭터 표현, 유머 등"></textarea></div>
-<div class="field"><label>내가 피하고 싶은 방향</label><textarea id="i-avoid" placeholder="흔한 표현, 과한 설명, 모방처럼 보이는 요소 등"></textarea></div>
-<div class="field"><label>한 문장 작가 소개</label><textarea id="i-statement" placeholder="나는 ______한 그림을 만드는 일러스트레이터다."></textarea></div>
-<button class="primary" id="save-identity">정체성 저장</button></div>
-</section>
-
-<section id="ideas" class="view hidden">
-<div class="panel"><h2>작품 아이디어 기획</h2>
-<div class="grid"><div class="field"><label>가제</label><input id="p-title" placeholder="작품 제목"></div><div class="field"><label>주인공·소재</label><input id="p-subject" placeholder="캐릭터 / 소재"></div></div>
-<div class="field"><label>한눈에 전달할 상황</label><textarea id="p-scene" placeholder="무슨 일이 벌어지고 있는가?"></textarea></div>
-<div class="field"><label>첫인상 포인트</label><textarea id="p-hook" placeholder="썸네일 크기에서도 눈에 띄는 요소"></textarea></div>
-<div class="field"><label>구도·연출 계획</label><textarea id="p-direction" placeholder="시점, 포즈, 실루엣, 시선 흐름"></textarea></div>
-<div class="field"><label>작업 메모</label><textarea id="p-notes" placeholder="추가 조사, 필요한 자료, 주의점"></textarea></div>
-<button class="primary" id="save-project">기획 저장</button></div>
-<div class="panel"><h2>저장한 기획</h2><div id="project-list"></div></div>
 </section>
 
 <section id="sns" class="view hidden">
