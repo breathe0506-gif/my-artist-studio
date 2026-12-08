@@ -82,7 +82,10 @@ document.getElementById('vault-upload').onclick=async()=>{
  if(!cloudClient||!cloudUser){setVaultStatus('먼저 이메일로 로그인해 줘.');return}
  if(!file){setVaultStatus('먼저 업로드할 이미지를 선택해 줘.');return}
  if(!file.type.startsWith('image/')){setVaultStatus('이미지 파일만 업로드할 수 있어.');return}
- if(file.size>10*1024*1024){setVaultStatus('파일 크기는 10MB 이하로 선택해 줘.');return}
+ if(file.size>25*1024*1024){
+ setVaultStatus('파일 크기는 25MB 이하로 선택해 줘.');
+ return
+}
  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'image';
  const path=cloudUser.id+'/'+crypto.randomUUID()+'-'+safeName;
  setVaultStatus('이미지를 비공개 저장소에 업로드하는 중…');
